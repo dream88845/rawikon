@@ -1,0 +1,17 @@
+name: library-loan-system
+
+services:
+  library:
+    build: .
+    container_name: library-loan-system
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      DATA_FILE: /app/data/library.json
+    volumes:
+      - library-data:/app/data
+
+volumes:
+  library-data:
