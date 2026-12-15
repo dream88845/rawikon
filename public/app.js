@@ -2,10 +2,12 @@ const bookList = document.querySelector("#book-list");
 const loanList = document.querySelector("#loan-list");
 const toast = document.querySelector("#toast");
 const addBookDialog = document.querySelector("#add-book-dialog");
+const bookDetailDialog = document.querySelector("#book-detail-dialog");
 const borrowDialog = document.querySelector("#borrow-dialog");
 let books = [];
 let categories = [];
 let loans = [];
+let selectedDetailBook = null;
 let selectedCategory = "";
 let selectedAvailability = "all";
 let selectedSort = "title";
@@ -43,6 +45,38 @@ function clearErrors() {
   document.querySelectorAll(".form-error").forEach((element) => { element.textContent = ""; });
 }
 
+function createBookCover(book, large = false) {
+  const cover = document.createElement("span");
+  cover.className = `book-cover${large ? " book-cover-large" : ""}`;
+  cover.dataset.category = book.category || "";
+  cover.setAttribute("aria-hidden", "true");
+  const icon = document.createElement("span");
+  icon.className = "cover-symbol";
+  icon.textContent = categoryIcons[book.category] || "📚";
+  const title = document.createElement("span");
+  title.className = "cover-title";
+  title.textContent = book.title;
+  cover.append(icon, title);
+  return cover;
+}
+
+function openBookDetails(book) {
+  const category = categories.find((item) => item.code === book.category);
+  document.querySelector("#book-detail-cover").replaceChildren(createBookCover(book, true));
+  document.querySelector("#book-detail-title").textContent = book.title;
+  document.querySelector("#book-detail-author").textContent = `ผู้แต่ง: ${book.author}`;
+  document.querySelector("#book-detail-classification").textContent =
+    category ? `${category.code} · ${category.label}` : "ยังไม่ระบุหมวดหมู่";
+  document.querySelector("#book-detail-isbn").textContent = `ISBN: ${book.isbn || "ไม่ได้ระบุ"}`;
+  document.querySelector("#book-detail-stock").textContent =
+    `คงเหลือ ${book.availableCopies} จาก ${book.totalCopies} เล่ม`;
+  const borrowButton = document.querySelector("#book-detail-borrow");
+  borrowButton.disabled = book.availableCopies < 1;
+  borrowButton.textContent = book.availableCopies > 0 ? "ยืมหนังสือเล่มนี้" : "ถูกยืมหมดแล้ว";
+  selectedDetailBook = book;
+  bookDetailDialog.showModal();
+}
+
 function renderBooks(query = "") {
   const normalizedQuery = query.trim().toLocaleLowerCase("th");
   const filtered = books.filter((book) => {
@@ -65,24 +99,27 @@ function renderBooks(query = "") {
   filtered.forEach((book) => {
     const row = document.createElement("tr");
     const titleCell = document.createElement("td");
+    const detailButton = document.createElement("button");
+    detailButton.className = "book-detail-button";
+    detailButton.type = "button";
+    detailButton.setAttribute("aria-label", `เปิดรายละเอียดหนังสือ ${book.title}`);
+    detailButton.append(createBookCover(book));
+    detailButton.addEventListener("click", () => openBookDetails(book));
     const bookHeading = document.createElement("div");
     bookHeading.className = "book-heading";
-    const bookIcon = document.createElement("span");
-    bookIcon.className = "book-icon";
-    bookIcon.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     const author = document.createElement("span");
     const classification = document.createElement("span");
     const category = categories.find((item) => item.code === book.category);
-    bookIcon.textContent = categoryIcons[book.category] || "📖";
     title.className = "book-title";
     title.textContent = book.title;
-    bookHeading.append(bookIcon, title);
+    bookHeading.append(title);
+    detailButton.append(bookHeading);
     author.className = "book-author";
     author.textContent = book.author;
     classification.className = "book-classification";
     classification.textContent = category ? `${category.code} · ${category.label}` : "ยังไม่ระบุหมวดหมู่";
-    titleCell.append(bookHeading, author, classification);
+    titleCell.append(detailButton, author, classification);
 
     const isbnCell = document.createElement("td");
     isbnCell.textContent = book.isbn || "—";
@@ -315,6 +352,15 @@ document.querySelector("#empty-add-book").addEventListener("click", () => {
 });
 document.querySelectorAll("[data-close]").forEach((button) => {
   button.addEventListener("click", () => button.closest("dialog").close());
+});
+bookDetailDialog.addEventListener("close", () => {
+  selectedDetailBook = null;
+});
+document.querySelector("#book-detail-borrow").addEventListener("click", () => {
+  if (!selectedDetailBook) return;
+  const book = selectedDetailBook;
+  bookDetailDialog.close();
+  openBorrowDialog(book);
 });
 
 document.querySelector("#add-book-form").addEventListener("submit", async (event) => {

@@ -144,6 +144,28 @@
       </form>
     </dialog>
 
+    <dialog id="book-detail-dialog" class="modal book-detail-modal">
+      <div class="book-detail-layout">
+        <div class="book-detail-cover" id="book-detail-cover" aria-label="หน้าปกหนังสือ"></div>
+        <div class="book-detail-copy">
+          <div class="modal-heading">
+            <div><p class="eyebrow">BOOK DETAILS</p><h2 id="book-detail-title"></h2></div>
+            <button class="icon-button" type="button" data-close aria-label="ปิดรายละเอียด">×</button>
+          </div>
+          <div class="book-detail-facts">
+            <p id="book-detail-author"></p>
+            <p id="book-detail-classification"></p>
+            <p id="book-detail-isbn"></p>
+            <p id="book-detail-stock"></p>
+          </div>
+          <div class="modal-actions">
+            <button class="button button-outline" type="button" data-close>ปิด</button>
+            <button class="button button-primary" id="book-detail-borrow" type="button">ยืมหนังสือเล่มนี้</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="borrow-dialog" class="modal">
       <form id="borrow-form">
         <div class="modal-heading"><div><p class="eyebrow">CHECK OUT</p><h2>บันทึกการยืม</h2></div><button class="icon-button" type="button" data-close aria-label="ปิด">×</button></div>
