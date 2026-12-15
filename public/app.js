@@ -5,7 +5,16 @@ const addBookDialog = document.querySelector("#add-book-dialog");
 const borrowDialog = document.querySelector("#borrow-dialog");
 let books = [];
 let categories = [];
+let loans = [];
+let selectedCategory = "";
+let selectedAvailability = "all";
+let selectedSort = "title";
+let selectedLoanFilter = "all";
 let toastTimer;
+const categoryIcons = {
+  "000": "💻", "100": "🧠", "200": "🪷", "300": "🏙️", "400": "✍️",
+  "500": "🔬", "600": "🩺", "700": "🎨", "800": "📜", "900": "🗺️",
+};
 
 const formatDate = (value) => new Intl.DateTimeFormat("th-TH", {
   day: "numeric",
@@ -38,25 +47,42 @@ function renderBooks(query = "") {
   const normalizedQuery = query.trim().toLocaleLowerCase("th");
   const filtered = books.filter((book) => {
     const category = categories.find((item) => item.code === book.category);
-    return [book.title, book.author, book.isbn, book.category || "", category?.label || ""]
+    const matchesQuery = [book.title, book.author, book.isbn, book.category || "", category?.label || ""]
       .some((value) => value.toLocaleLowerCase("th").includes(normalizedQuery));
+    const matchesCategory = !selectedCategory || book.category === selectedCategory;
+    const matchesAvailability = selectedAvailability === "all"
+      || (selectedAvailability === "available" && book.availableCopies > 0)
+      || (selectedAvailability === "unavailable" && book.availableCopies === 0);
+    return matchesQuery && matchesCategory && matchesAvailability;
+  });
+  filtered.sort((a, b) => {
+    if (selectedSort === "stock") return b.availableCopies - a.availableCopies || a.title.localeCompare(b.title, "th");
+    if (selectedSort === "category") return (a.category || "").localeCompare(b.category || "") || a.title.localeCompare(b.title, "th");
+    return a.title.localeCompare(b.title, "th");
   });
   bookList.replaceChildren();
 
   filtered.forEach((book) => {
     const row = document.createElement("tr");
     const titleCell = document.createElement("td");
+    const bookHeading = document.createElement("div");
+    bookHeading.className = "book-heading";
+    const bookIcon = document.createElement("span");
+    bookIcon.className = "book-icon";
+    bookIcon.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     const author = document.createElement("span");
     const classification = document.createElement("span");
     const category = categories.find((item) => item.code === book.category);
+    bookIcon.textContent = categoryIcons[book.category] || "📖";
     title.className = "book-title";
     title.textContent = book.title;
+    bookHeading.append(bookIcon, title);
     author.className = "book-author";
     author.textContent = book.author;
     classification.className = "book-classification";
     classification.textContent = category ? `${category.code} · ${category.label}` : "ยังไม่ระบุหมวดหมู่";
-    titleCell.append(title, author, classification);
+    titleCell.append(bookHeading, author, classification);
 
     const isbnCell = document.createElement("td");
     isbnCell.textContent = book.isbn || "—";
@@ -80,23 +106,74 @@ function renderBooks(query = "") {
 
   document.querySelector("#books-empty").hidden = filtered.length > 0;
   document.querySelector("#books-empty").querySelector("strong").textContent =
-    books.length && filtered.length === 0 ? "ไม่พบหนังสือที่ค้นหา" : "ยังไม่มีหนังสือในรายการ";
+    books.length && filtered.length === 0 ? "ยังไม่เจอเล่มที่ถูกใจ" : "ชั้นหนังสือยังว่างอยู่เลย";
   document.querySelector("#books-empty").querySelector("p").textContent =
-    books.length && filtered.length === 0 ? "ลองค้นหาด้วยชื่อหนังสือ ผู้แต่ง หรือ ISBN" : "เริ่มต้นด้วยการเพิ่มหนังสือเล่มแรกของห้องสมุด";
+    books.length && filtered.length === 0 ? "ลองเปลี่ยนคำค้นหรือเลือกตัวกรองแบบอื่นดูนะ" : "เพิ่มหนังสือเล่มแรก แล้วมาเริ่มสะสมเรื่องราวกัน";
   document.querySelector("#empty-add-book").hidden = books.length > 0;
+  document.querySelector("#empty-clear-filters").hidden = books.length === 0;
+  document.querySelector("#book-count").textContent = `แสดง ${filtered.length} จาก ${books.length} รายการ`;
 
   document.querySelector("#total-books").textContent = books.reduce((sum, book) => sum + book.totalCopies, 0);
   document.querySelector("#available-books").textContent = books.reduce((sum, book) => sum + book.availableCopies, 0);
+  renderCategoryFilters();
+}
+
+function renderCategoryFilters() {
+  const container = document.querySelector("#category-filters");
+  container.replaceChildren();
+  const choices = [{ code: "", label: "ทุกหมวด", icon: "🌈" }, ...categories.map((category) => ({
+    ...category,
+    icon: categoryIcons[category.code] || "📚",
+  }))];
+
+  choices.forEach((category) => {
+    const button = document.createElement("button");
+    const count = category.code
+      ? books.filter((book) => book.category === category.code).length
+      : books.length;
+    const icon = document.createElement("span");
+    const label = document.createElement("span");
+    const total = document.createElement("small");
+    button.className = `category-chip${selectedCategory === category.code ? " selected" : ""}`;
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(selectedCategory === category.code));
+    button.setAttribute("aria-label", category.code
+      ? `${category.code} ${category.label} (${count} เล่ม)`
+      : `${category.label} (${count} เล่ม)`);
+    button.title = category.label;
+    icon.className = "chip-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = category.icon;
+    label.textContent = category.code || category.label;
+    total.textContent = count;
+    button.append(icon, label, total);
+    button.addEventListener("click", () => {
+      selectedCategory = category.code;
+      renderBooks(document.querySelector("#book-search").value);
+    });
+    container.append(button);
+  });
 }
 
 async function loadLoans() {
-  const loans = await api("/api/loans");
+  loans = await api("/api/loans");
   const active = loans.filter((loan) => !loan.returnedAt);
   document.querySelector("#active-loans").textContent = active.length;
+  renderLoans();
+}
+
+function renderLoans() {
   loanList.replaceChildren();
-  loans.slice(0, 8).forEach((loan) => {
+  const visibleLoans = loans.filter((loan) => {
+    if (selectedLoanFilter === "active") return !loan.returnedAt;
+    if (selectedLoanFilter === "returned") return Boolean(loan.returnedAt);
+    return true;
+  });
+  visibleLoans.slice(0, 8).forEach((loan) => {
     const item = document.createElement("article");
     item.className = "loan-item";
+    const isOverdue = !loan.returnedAt && new Date(loan.dueAt) < new Date();
+    if (isOverdue) item.classList.add("overdue");
     const avatar = document.createElement("span");
     avatar.className = "loan-avatar";
     avatar.textContent = loan.borrowerName.slice(0, 1);
@@ -112,7 +189,10 @@ async function loadLoans() {
     const borrowed = document.createElement("span");
     borrowed.textContent = `ยืม ${formatDate(loan.borrowedAt)}`;
     const due = document.createElement("span");
-    due.textContent = loan.returnedAt ? `คืน ${formatDate(loan.returnedAt)}` : `กำหนดคืน ${formatDate(loan.dueAt)}`;
+    due.className = isOverdue ? "loan-overdue" : "";
+    due.textContent = loan.returnedAt
+      ? `คืน ${formatDate(loan.returnedAt)}`
+      : `${isOverdue ? "เกินกำหนด" : "กำหนดคืน"} ${formatDate(loan.dueAt)}`;
     meta.append(borrowed, due);
     info.append(borrower, bookTitle, meta);
 
@@ -131,7 +211,11 @@ async function loadLoans() {
     }
     loanList.append(item);
   });
-  document.querySelector("#loans-empty").hidden = loans.length > 0;
+  document.querySelector("#loans-empty").hidden = visibleLoans.length > 0;
+  const emptyMessage = document.querySelector("#loans-empty").querySelector("p");
+  const emptyHint = document.querySelector("#loans-empty").querySelector("small");
+  emptyMessage.textContent = loans.length ? "ไม่มีรายการในหมวดนี้" : "ยังไม่มีรายการยืม";
+  emptyHint.textContent = loans.length ? "ลองเลือกตัวกรองอื่นดูนะ" : "รายการใหม่จะมาอยู่ตรงนี้นะ";
 }
 
 async function refresh() {
@@ -146,6 +230,8 @@ async function refresh() {
   categories.forEach((category) => {
     categorySelect.add(new Option(`${category.code} — ${category.label}`, category.code));
   });
+  document.querySelector("#availability-filter").value = selectedAvailability;
+  document.querySelector("#sort-books").value = selectedSort;
   renderBooks(document.querySelector("#book-search").value);
   await loadLoans();
 }
@@ -155,7 +241,9 @@ function openBorrowDialog(book) {
   const form = document.querySelector("#borrow-form");
   form.reset();
   form.elements.bookId.value = book.id;
-  document.querySelector("#selected-book").textContent = `${book.title} · ${book.author}`;
+  const category = categories.find((item) => item.code === book.category);
+  document.querySelector("#selected-book").textContent =
+    `${book.title} · ${book.author}${category ? ` · ${category.code}` : ""}`;
   borrowDialog.showModal();
 }
 
@@ -177,6 +265,45 @@ document.querySelector("#today").textContent = new Intl.DateTimeFormat("th-TH", 
 }).format(new Date());
 
 document.querySelector("#book-search").addEventListener("input", (event) => renderBooks(event.target.value));
+document.querySelector("#availability-filter").addEventListener("change", (event) => {
+  selectedAvailability = event.target.value;
+  renderBooks(document.querySelector("#book-search").value);
+});
+document.querySelector("#sort-books").addEventListener("change", (event) => {
+  selectedSort = event.target.value;
+  renderBooks(document.querySelector("#book-search").value);
+});
+document.querySelector("#clear-filters").addEventListener("click", () => {
+  selectedCategory = "";
+  selectedAvailability = "all";
+  selectedSort = "title";
+  document.querySelector("#book-search").value = "";
+  document.querySelector("#availability-filter").value = selectedAvailability;
+  document.querySelector("#sort-books").value = selectedSort;
+  renderBooks();
+});
+document.querySelector("#empty-clear-filters").addEventListener("click", () => {
+  document.querySelector("#clear-filters").click();
+});
+document.querySelectorAll(".loan-tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    selectedLoanFilter = button.dataset.loanFilter;
+    document.querySelectorAll(".loan-tab").forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-pressed", String(active));
+    });
+    renderLoans();
+  });
+});
+document.querySelector("#theme-toggle").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const nightMode = document.body.classList.toggle("night-mode");
+  localStorage.setItem("library-theme", nightMode ? "night" : "day");
+  button.setAttribute("aria-pressed", String(nightMode));
+  button.querySelector("span").textContent = nightMode ? "☀️" : "🌙";
+  button.querySelector(".theme-label").textContent = nightMode ? "โหมดกลางวัน" : "โหมดกลางคืน";
+});
 document.querySelector("#show-add-book").addEventListener("click", () => {
   clearErrors();
   document.querySelector("#add-book-form").reset();
@@ -229,3 +356,11 @@ refresh().catch((error) => {
   document.querySelector(".connection").lastChild.textContent = " เชื่อมต่อระบบไม่ได้";
   document.querySelector(".connection").classList.add("offline");
 });
+
+if (localStorage.getItem("library-theme") === "night") {
+  document.body.classList.add("night-mode");
+  const themeToggle = document.querySelector("#theme-toggle");
+  themeToggle.setAttribute("aria-pressed", "true");
+  themeToggle.querySelector("span").textContent = "☀️";
+  themeToggle.querySelector(".theme-label").textContent = "โหมดกลางวัน";
+}
