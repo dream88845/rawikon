@@ -30,10 +30,10 @@ button { cursor: pointer; }
 .theme-toggle:hover { transform: translateY(-2px); box-shadow: 0 5px 14px #55634b18; }
 main { max-width: 1200px; margin: 0 auto; padding: 43px 24px 28px; }
 .welcome { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-.hero-card { position: relative; overflow: hidden; min-height: 224px; padding: 26px 34px; border: 1px solid #ede5d7; border-radius: 22px; background: linear-gradient(112deg, #fff5e8 0%, #fff8f1 52%, #eef7eb 100%); box-shadow: 0 12px 30px #7767480a; }
+.hero-card { position: relative; overflow: hidden; min-height: 224px; padding: 26px 34px; border: 1px solid #ede5d7; border-radius: 22px; background: linear-gradient(112deg, #fff5e8 0%, #fff8f1 52%, #eef7eb 100%); background-size: 180% 180%; box-shadow: 0 12px 30px #7767480a; animation: banner-drift 18s ease-in-out infinite; }
 .hero-card::before, .hero-card::after { position: absolute; content: ""; border-radius: 50%; pointer-events: none; }
-.hero-card::before { width: 210px; height: 210px; right: 108px; top: -128px; background: #ffe2c75c; }
-.hero-card::after { width: 150px; height: 150px; right: -60px; bottom: -96px; background: #dcedd252; }
+.hero-card::before { width: 210px; height: 210px; right: 108px; top: -128px; background: #ffe2c75c; animation: glow-drift 8s ease-in-out infinite; }
+.hero-card::after { width: 150px; height: 150px; right: -60px; bottom: -96px; background: #dcedd252; animation: glow-drift 10s ease-in-out infinite reverse; }
 .hero-copy { position: relative; z-index: 1; max-width: 620px; }
 .eyebrow { color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: 1.15px; margin: 0 0 5px; }
 h1, h2, p { margin-top: 0; }
@@ -45,12 +45,17 @@ h1 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -.8px; margin-bottom: 6p
 .hero-art { position: relative; z-index: 1; flex: 0 0 240px; height: 164px; display: grid; place-items: center; }
 .art-book { position: relative; z-index: 1; display: grid; place-items: center; width: 114px; height: 114px; border: 7px solid #fff9; border-radius: 38px; background: linear-gradient(145deg, #f8d8a0, #f5c5b5 58%, #d2e8cc); font-size: 67px; transform: rotate(7deg); box-shadow: 0 12px 25px #aa8c6233; animation: float-book 3.8s ease-in-out infinite; }
 .art-cloud, .art-flower, .art-sparkle { position: absolute; }
-.art-cloud { right: 7px; top: 13px; font-size: 27px; opacity: .8; }
-.art-flower { left: 18px; bottom: 32px; font-size: 25px; transform: rotate(-12deg); }
-.art-sparkle { color: #daa747; font-size: 23px; }
-.sparkle-one { left: 37px; top: 20px; }.sparkle-two { right: 28px; bottom: 40px; color: #86a987; }
+.art-cloud { right: 7px; top: 13px; font-size: 27px; opacity: .8; animation: cloud-float 5s ease-in-out infinite; }
+.art-flower { left: 18px; bottom: 32px; font-size: 25px; transform: rotate(-12deg); animation: flower-sway 4s ease-in-out infinite; }
+.art-sparkle { color: #daa747; font-size: 23px; animation: twinkle 2.8s ease-in-out infinite; }
+.sparkle-one { left: 37px; top: 20px; }.sparkle-two { right: 28px; bottom: 40px; color: #86a987; animation-delay: 1.2s; }
 .date-chip { position: absolute; bottom: 0; right: 0; color: #53625a; font-size: 12px; padding: 7px 11px; border: 1px solid #e7e7d9; background: #ffffffc9; border-radius: 999px; }
 @keyframes float-book { 0%, 100% { transform: translateY(0) rotate(7deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
+@keyframes banner-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes glow-drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-12px, 8px) scale(1.08); } }
+@keyframes cloud-float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-9px, -5px); } }
+@keyframes flower-sway { 0%, 100% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-5px); } }
+@keyframes twinkle { 0%, 100% { opacity: .55; transform: scale(.8) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(15deg); } }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
 .stat-card { display: flex; align-items: center; gap: 14px; padding: 17px 19px; background: var(--white); border: 1px solid var(--line); border-radius: 17px; box-shadow: 0 5px 18px #59604408; transition: transform .18s, box-shadow .18s; }
 .stat-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px #59604412; }
